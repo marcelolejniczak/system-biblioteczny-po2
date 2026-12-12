@@ -1,19 +1,61 @@
 {% extends "base.html" %}
 
-{% block title %}Search Results - {{ block.super }}{% endblock %}
+{% block title %}Books - {{ block.super }}{% endblock %}
 
 {% block content %}
-    <h1>Search results for "{{ query }}"</h1>
+  <h1>Books</h1>
 
-    {% if results %}
-        <ul>
-            {% for item in results %}
-                <li>{{ item.name }}</li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <p>No results found.</p>
-    {% endif %}
+  <form method="get" action="{% url 'catalog:book_list' %}" class="filter-form">
+    <label for="filter-category">Category:</label>
+    <select id="filter-category" name="category">
+      <option value="">All categories</option>
+      {% for category in categories %}
+        <option value="{{ category.id }}"
+          {% if selected_category_id == category.id|stringformat:"s" %}selected{% endif %}>
+          {{ category.name }}
+        </option>
+      {% endfor %}
+    </select>
 
-    <a href="{% url 'home' %}">Back to Home</a>
+    <label for="filter-author">Author:</label>
+    <select id="filter-author" name="author">
+      <option value="">All authors</option>
+      {% for author in authors %}
+        <option value="{{ author.id }}"
+          {% if selected_author_id == author.id|stringformat:"s" %}selected{% endif %}>
+          {{ author }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <input type="text" name="q" placeholder="Search title, ISBN, author..." value="{{ query }}">
+
+    <button type="submit">Apply Filters</button>
+    <a href="{% url 'catalog:book_list' %}">Reset</a>
+  </form>
+
+  <section>
+    {% for book in books %}
+      <article>
+        <h2>{{ book.title }}</h2>
+        <p><strong>Category:</strong> {{ book.category.name }}</p>
+        <p>
+          <strong>Authors:</strong>
+          {% for author in book.authors.all %}
+            <a href="{% url 'catalog:book_list' %}?author={{ author.id }}">{{ author }}</a>{% if not forloop.last %}, {% endif %}
+          {% empty %}
+            No authors listed
+          {% endfor %}
+        </p>
+        <p><strong>Publisher:</strong> {{ book.publisher.name }}</p>
+        <p>
+          <strong>Year:</strong> {{ book.publication_year }} |
+          <strong>Pages:</strong> {{ book.pages }} |
+          <strong>ISBN:</strong> {{ book.isbn }}
+        </p>
+      </article>
+    {% empty %}
+      <p>No books match the current filters.</p>
+    {% endfor %}
+  </section>
 {% endblock %}

@@ -11,12 +11,25 @@
     <header>
         <nav class="navbar">
             <div class="nav-logo">
-                <a href="{% url 'home' %}">
+                <a href="{% url 'catalog:home' %}">
                     <img src="{% static 'images/logo.png' %}" alt="Site Logo">
                 </a>
             </div>
 
-            <form action="{% url 'search' %}" method="GET" class="search-form">
+            <div class="nav-block">
+                <div class="dropdown">
+                    <button type="button" class="dropdown-btn">Categories</button>
+                    <div class="dropdown-content">
+                        {% for category in categories %}
+                            <a href="{% url 'catalog:book_list' %}?category={{ category.id}}">{{ category.name }}</a>
+                        {% empty %}
+                            <a href="{% url 'catalog:book_list' %}">All Books</a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <form action="{% url 'catalog:book_list' %}" method="GET" class="search-form">
                 <input type="text" name="q" placeholder="Search..." value="{{ request.GET.q }}">
                 <button type="submit">Search</button>
             </form>
@@ -33,6 +46,24 @@
                 {% endif %}
             </div>
         </nav>
+        <div class="sidebar">
+            <nav class="sub-navbar">
+                <div class="nav-block">
+                    <div class="dropdown">
+                        <button type="button" class="dropdown-btn">Categories</button>
+                        <div class="dropdown-content">
+                            {% for category in categories %}
+                                <a href="{% url 'catalog:book_list' %}?category={{ category.id}}">{{ category.name }}</a>
+                            {% empty %}
+                                <a href="{% url 'catalog:book_list' %}">All Books</a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="nav-block">Block 2</div>
+                <div class="nav-block">Block 3</div>
+            </nav>
+        </div>
     </header>
 
     <main>
