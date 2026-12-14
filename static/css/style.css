@@ -26,7 +26,7 @@ body {
 .sub-navbar {
     display: flex;
     width: 100%;
-    background-color: #f4f4f4;
+    background-color: navy;
     border-top: 1px solid #ddd;
     border-bottom: 1px solid #ddd;
 }
