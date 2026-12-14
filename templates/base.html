@@ -1,0 +1,74 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}System Biblioteczny{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="nav-logo">
+                <a href="{% url 'catalog:home' %}">
+                    <img src="{% static 'images/logo.png' %}" alt="Site Logo">
+                </a>
+            </div>
+
+            <div class="nav-block">
+                <div class="dropdown">
+                    <button type="button" class="dropdown-btn">Categories</button>
+                    <div class="dropdown-content">
+                        {% for category in categories %}
+                            <a href="{% url 'catalog:book_list' %}?category={{ category.id}}">{{ category.name }}</a>
+                        {% empty %}
+                            <a href="{% url 'catalog:book_list' %}">All Books</a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <form action="{% url 'catalog:book_list' %}" method="GET" class="search-form">
+                <input type="text" name="q" placeholder="Search..." value="{{ request.GET.q }}">
+                <button type="submit">Search</button>
+            </form>
+
+            <div class="nav-auth">
+                {% if user.is_authenticated %}
+                    <span>Hello, {{ user.username }} :3</span>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit">Log Out</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}" class="login-btn">Log In</a>
+                    <a href="{% url 'register' %}" class="register-btn">Register</a>
+                {% endif %}
+            </div>
+        </nav>
+        <div class="sidebar">
+            <nav class="sub-navbar">
+                <div class="nav-block">
+                    <div class="dropdown">
+                        <button type="button" class="dropdown-btn">Categories</button>
+                        <div class="dropdown-content">
+                            {% for category in categories %}
+                                <a href="{% url 'catalog:book_list' %}?category={{ category.id}}">{{ category.name }}</a>
+                            {% empty %}
+                                <a href="{% url 'catalog:book_list' %}">All Books</a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="nav-block">Block 2</div>
+                <div class="nav-block">Block 3</div>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main> 
+</body>
+</html>
