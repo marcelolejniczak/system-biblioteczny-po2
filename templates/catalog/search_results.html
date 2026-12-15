@@ -2,42 +2,19 @@
 
 {% block title %}Books - {{ block.super }}{% endblock %}
 
-{% block content %}
-<div class="sidebar">
-    <h1>Books</h1>
-
-    <form method="get" action="{% url 'catalog:book_list' %}" class="filter-form">
-      <label for="filter-category">Category:</label>
-      <select id="filter-category" name="category">
-        <option value="">All categories</option>
-        {% for category in categories %}
-          <option value="{{ category.id }}"
-            {% if selected_category_id == category.id|stringformat:"s" %}selected{% endif %}>
-            {{ category.name }}
-          </option>
-        {% endfor %}
-      </select>
-
-      <label for="filter-author">Author:</label>
-      <select id="filter-author" name="author">
-        <option value="">All authors</option>
-        {% for author in authors %}
-          <option value="{{ author.id }}"
-            {% if selected_author_id == author.id|stringformat:"s" %}selected{% endif %}>
-            {{ author }}
-          </option>
-        {% endfor %}
-      </select>
-
-      <input type="text" name="q" placeholder="Search title, ISBN, author..." value="{{ query }}">
-
-      <button type="submit">Apply Filters</button>
-      <a href="{% url 'catalog:book_list' %}">Reset</a>
+{% block navbar_extra %}
+  <form action="{% url 'catalog:book_list' %}" method="GET" class="search-form">
+        <input type="text" name="q" placeholder="Search..." value="{{ query }}">
+        <button type="submit">Search</button>
     </form>
+{% endblock %}
 
-    <section>
+{% block content %}
+<div class="catalog-split">
+
+    <section class="books-panel">
       {% for book in books %}
-        <article>
+        <article class="book-card">
           <h2>{{ book.title }}</h2>
           <p><strong>Category:</strong> {{ book.category.name }}</p>
           <p>
