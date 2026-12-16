@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Lower, Trim
 
 
 class Category(models.Model):
@@ -7,6 +8,16 @@ class Category(models.Model):
     class Meta:
         verbose_name_plural = "Categories"
         ordering = ("name",)
+        constraints = (
+            models.UniqueConstraint(
+                Lower("name"),
+                name="catalog_category_name_ci_unique",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(Trim("name"), ""),
+                name="catalog_category_name_not_blank",
+            ),
+        )
 
     def __str__(self) -> str:
         return self.name
@@ -17,6 +28,16 @@ class Publisher(models.Model):
 
     class Meta:
         ordering = ("name",)
+        constraints = (
+            models.UniqueConstraint(
+                Lower("name"),
+                name="catalog_publisher_name_ci_unique",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(Trim("name"), ""),
+                name="catalog_publisher_name_not_blank",
+            ),
+        )
 
     def __str__(self) -> str:
         return self.name
@@ -30,6 +51,13 @@ class Author(models.Model):
         ordering = (
             "last_name",
             "first_name",
+        )
+        constraints = (
+            models.CheckConstraint(
+                condition=~models.Q(Trim("first_name"), "")
+                & ~models.Q(Trim("last_name"), ""),
+                name="catalog_author_names_not_blank",
+            ),
         )
 
     def __str__(self) -> str:
@@ -47,6 +75,26 @@ class Book(models.Model):
 
     class Meta:
         ordering = ("title",)
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(pages__gt=0),
+                name="catalog_book_pages_gt_zero",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    publication_year__gte=1450, publication_year__lte=2100
+                ),
+                name="catalog_book_pub_year_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(isbn__regex=r"^([0-9]{13}|[0-9]{9}[0-9X])$"),
+                name="catalog_book_isbn_format",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(Trim("title"), ""),
+                name="catalog_book_title_not_blank",
+            ),
+        )
 
     def __str__(self) -> str:
         return self.title
@@ -82,6 +130,22 @@ class BookCopy(models.Model):
         db_table = "catalog_book_copy"
         verbose_name_plural = "Book copies"
         ordering = ("inventory_code",)
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=["available", "reserved", "loaned", "lost"]
+                ),
+                name="catalog_bookcopy_valid_status",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(condition__in=["new", "good", "fair", "damaged"]),
+                name="catalog_bookcopy_valid_condition",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(Trim("inventory_code"), ""),
+                name="catalog_bookcopy_inv_code_not_blank",
+            ),
+        )
 
     def __str__(self) -> str:
         return f"{self.book.title} [{self.inventory_code}]"
