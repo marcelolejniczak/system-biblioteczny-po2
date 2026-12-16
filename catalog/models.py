@@ -1,5 +1,6 @@
 from django.db import models
 from django.db.models.functions import Lower, Trim
+from django.db.models.lookups import Exact
 
 
 class Category(models.Model):
@@ -14,7 +15,7 @@ class Category(models.Model):
                 name="catalog_category_name_ci_unique",
             ),
             models.CheckConstraint(
-                condition=~models.Q(Trim("name"), ""),
+                condition=~models.Q(Exact(Trim("name"), "")),
                 name="catalog_category_name_not_blank",
             ),
         )
@@ -34,7 +35,7 @@ class Publisher(models.Model):
                 name="catalog_publisher_name_ci_unique",
             ),
             models.CheckConstraint(
-                condition=~models.Q(Trim("name"), ""),
+                condition=~models.Q(Exact(Trim("name"), "")),
                 name="catalog_publisher_name_not_blank",
             ),
         )
@@ -54,8 +55,8 @@ class Author(models.Model):
         )
         constraints = (
             models.CheckConstraint(
-                condition=~models.Q(Trim("first_name"), "")
-                & ~models.Q(Trim("last_name"), ""),
+                condition=~models.Q(Exact(Trim("first_name"), ""))
+                & ~models.Q(Exact(Trim("last_name"), "")),
                 name="catalog_author_names_not_blank",
             ),
         )
@@ -91,7 +92,7 @@ class Book(models.Model):
                 name="catalog_book_isbn_format",
             ),
             models.CheckConstraint(
-                condition=~models.Q(Trim("title"), ""),
+                condition=~models.Q(Exact(Trim("title"), "")),
                 name="catalog_book_title_not_blank",
             ),
         )
@@ -142,7 +143,7 @@ class BookCopy(models.Model):
                 name="catalog_bookcopy_valid_condition",
             ),
             models.CheckConstraint(
-                condition=~models.Q(Trim("inventory_code"), ""),
+                condition=~models.Q(Exact(Trim("inventory_code"), "")),
                 name="catalog_bookcopy_inv_code_not_blank",
             ),
         )
