@@ -77,6 +77,13 @@ class Loan(models.Model):
             ),
             models.CheckConstraint(
                 condition=(
+                    ~models.Q(status__in=["active", "overdue"])
+                    | models.Q(due_date__isnull=False)
+                ),
+                name="circulation_loan_active_requires_due_date",
+            ),
+            models.CheckConstraint(
+                condition=(
                     (models.Q(status="returned") & models.Q(returned_at__isnull=False))
                     | (
                         ~models.Q(status="returned")
