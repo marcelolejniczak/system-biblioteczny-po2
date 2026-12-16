@@ -15,7 +15,11 @@
     <section class="books-panel">
       {% for book in books %}
         <article class="book-card">
-          <h2>{{ book.title }}</h2>
+          <h2>
+            <a href="{% url 'catalog:book_detail' book.pk %}" class="book-title-link">
+              {{ book.title }}
+            </a>
+          </h2>
           <p><strong>Category:</strong> {{ book.category.name }}</p>
           <p>
             <strong>Authors:</strong>
@@ -33,7 +37,10 @@
           </p>
         </article>
       {% empty %}
-        <p>No books match the current filters.</p>
+        <article class="book-card book-card--empty">
+          <p>No books match the current filters.</p>
+          <a href="{% url 'catalog:book_list' %}">Reset Filters</a>
+        </article>
       {% endfor %}
     </section>
 </div>

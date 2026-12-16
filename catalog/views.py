@@ -1,5 +1,5 @@
 from django.db.models import Q
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from .models import Author, Book, Category
 
 
@@ -60,3 +60,12 @@ def book_list(request):
         "query": query,
     }
     return render(request, "catalog/search_results.html", context)
+
+def book_detail(request, pk):
+    book = get_object_or_404(
+        Book.objects.select_related('category', 'publisher').prefetch_related('authors', 'copies'),
+        pk=pk,
+    )
+    return render(request, 'catalog/book_detail.html', {
+        'book': book,
+    })
