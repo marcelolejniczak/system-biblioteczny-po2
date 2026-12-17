@@ -2,7 +2,7 @@ import secrets
 
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-from django.db.models.functions import Lower
+from django.db.models.functions import Lower, Trim
 
 
 def generate_library_card_number() -> str:
@@ -10,18 +10,26 @@ def generate_library_card_number() -> str:
 
 
 class User(AbstractUser):
-    email = models.EmailField(unique=True)
+    email = models.EmailField()
     library_card_number = models.CharField(
         max_length=8,
         unique=True,
         blank=True,
         editable=False,
+        default=generate_library_card_number,
     )
 
     REQUIRED_FIELDS = ("email",)
 
     def save(self, *args, **kwargs):
-        if not self.library_card_number:
+        if self.email:
+            self.email = self.email.strip().lower()
+        if not self.library_card_number or (
+            self._state.adding
+            and User.objects.filter(
+                library_card_number=self.library_card_number
+            ).exists()
+        ):
             while True:
                 number = generate_library_card_number()
                 if not User.objects.filter(library_card_number=number).exists():
@@ -33,11 +41,11 @@ class User(AbstractUser):
         ordering = ("username",)
         constraints = (
             models.UniqueConstraint(
-                Lower("email"),
+                Lower(Trim("email")),
                 name="accounts_user_email_ci_unique",
             ),
             models.CheckConstraint(
-                condition=~models.Q(email=""),
+                condition=models.Q(email__regex=r"\S"),
                 name="accounts_user_email_not_empty",
             ),
             models.CheckConstraint(
