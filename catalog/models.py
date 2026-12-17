@@ -1,21 +1,39 @@
 from django.db import models
 from django.db.models.functions import Lower, Trim
-from django.db.models.lookups import Exact
+
+
+class BookCopyCondition(models.TextChoices):
+    NEW = "new", "New"
+    GOOD = "good", "Good"
+    FAIR = "fair", "Fair"
+    DAMAGED = "damaged", "Damaged"
+
+
+class BookCopyStatus(models.TextChoices):
+    AVAILABLE = "available", "Available"
+    RESERVED = "reserved", "Reserved"
+    LOANED = "loaned", "Loaned"
+    LOST = "lost", "Lost"
 
 
 class Category(models.Model):
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
+
+    def save(self, *args, **kwargs):
+        if self.name:
+            self.name = self.name.strip()
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name_plural = "Categories"
         ordering = ("name",)
         constraints = (
             models.UniqueConstraint(
-                Lower("name"),
+                Lower(Trim("name")),
                 name="catalog_category_name_ci_unique",
             ),
             models.CheckConstraint(
-                condition=~models.Q(Exact(Trim("name"), "")),
+                condition=models.Q(name__regex=r"\S"),
                 name="catalog_category_name_not_blank",
             ),
         )
@@ -25,17 +43,22 @@ class Category(models.Model):
 
 
 class Publisher(models.Model):
-    name = models.CharField(max_length=255, unique=True)
+    name = models.CharField(max_length=255)
+
+    def save(self, *args, **kwargs):
+        if self.name:
+            self.name = self.name.strip()
+        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ("name",)
         constraints = (
             models.UniqueConstraint(
-                Lower("name"),
+                Lower(Trim("name")),
                 name="catalog_publisher_name_ci_unique",
             ),
             models.CheckConstraint(
-                condition=~models.Q(Exact(Trim("name"), "")),
+                condition=models.Q(name__regex=r"\S"),
                 name="catalog_publisher_name_not_blank",
             ),
         )
@@ -48,6 +71,13 @@ class Author(models.Model):
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
 
+    def save(self, *args, **kwargs):
+        if self.first_name:
+            self.first_name = self.first_name.strip()
+        if self.last_name:
+            self.last_name = self.last_name.strip()
+        super().save(*args, **kwargs)
+
     class Meta:
         ordering = (
             "last_name",
@@ -55,8 +85,8 @@ class Author(models.Model):
         )
         constraints = (
             models.CheckConstraint(
-                condition=~models.Q(Exact(Trim("first_name"), ""))
-                & ~models.Q(Exact(Trim("last_name"), "")),
+                condition=models.Q(first_name__regex=r"\S")
+                & models.Q(last_name__regex=r"\S"),
                 name="catalog_author_names_not_blank",
             ),
         )
@@ -73,6 +103,13 @@ class Book(models.Model):
     title = models.CharField(max_length=255)
     publication_year = models.PositiveSmallIntegerField()
     pages = models.PositiveIntegerField()
+
+    def save(self, *args, **kwargs):
+        if self.title:
+            self.title = self.title.strip()
+        if self.isbn:
+            self.isbn = self.isbn.replace("-", "").replace(" ", "").upper()
+        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ("title",)
@@ -92,7 +129,7 @@ class Book(models.Model):
                 name="catalog_book_isbn_format",
             ),
             models.CheckConstraint(
-                condition=~models.Q(Exact(Trim("title"), "")),
+                condition=models.Q(title__regex=r"\S"),
                 name="catalog_book_title_not_blank",
             ),
         )
@@ -102,30 +139,26 @@ class Book(models.Model):
 
 
 class BookCopy(models.Model):
-    class Condition(models.TextChoices):
-        NEW = "new", "New"
-        GOOD = "good", "Good"
-        FAIR = "fair", "Fair"
-        DAMAGED = "damaged", "Damaged"
-
-    class Status(models.TextChoices):
-        AVAILABLE = "available", "Available"
-        RESERVED = "reserved", "Reserved"
-        LOANED = "loaned", "Loaned"
-        LOST = "lost", "Lost"
+    Condition = BookCopyCondition
+    Status = BookCopyStatus
 
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="copies")
     inventory_code = models.CharField(max_length=50, unique=True)
     condition = models.CharField(
         max_length=20,
-        choices=Condition.choices,
-        default=Condition.GOOD,
+        choices=BookCopyCondition.choices,
+        default=BookCopyCondition.GOOD,
     )
     status = models.CharField(
         max_length=20,
-        choices=Status.choices,
-        default=Status.AVAILABLE,
+        choices=BookCopyStatus.choices,
+        default=BookCopyStatus.AVAILABLE,
     )
+
+    def save(self, *args, **kwargs):
+        if self.inventory_code:
+            self.inventory_code = self.inventory_code.strip()
+        super().save(*args, **kwargs)
 
     class Meta:
         db_table = "catalog_book_copy"
@@ -133,17 +166,15 @@ class BookCopy(models.Model):
         ordering = ("inventory_code",)
         constraints = (
             models.CheckConstraint(
-                condition=models.Q(
-                    status__in=["available", "reserved", "loaned", "lost"]
-                ),
+                condition=models.Q(status__in=BookCopyStatus.values),
                 name="catalog_bookcopy_valid_status",
             ),
             models.CheckConstraint(
-                condition=models.Q(condition__in=["new", "good", "fair", "damaged"]),
+                condition=models.Q(condition__in=BookCopyCondition.values),
                 name="catalog_bookcopy_valid_condition",
             ),
             models.CheckConstraint(
-                condition=~models.Q(Exact(Trim("inventory_code"), "")),
+                condition=models.Q(inventory_code__regex=r"\S"),
                 name="catalog_bookcopy_inv_code_not_blank",
             ),
         )
