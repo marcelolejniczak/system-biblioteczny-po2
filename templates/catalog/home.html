@@ -2,6 +2,16 @@
 
 {% block title %}Home - {{ block.super }}{% endblock %}
 
+{% block navbar_extra %}
+    <span class="nav-tagline">Zakute Łby</span>
+{% endblock %}
+
 {% block content %}
-<p>System Biblioteczny</p>
+    <section class="home-search">
+        <h1>Search the Library Catalog</h1>
+        <form action="{% url 'catalog:book_list' %}" method="GET" class="search-form">
+            <input type="text" name="q" placeholder="Search by title, author, or keyword..." value="{{ request.GET.q }}">
+            <button type="submit">Search</button>
+        </form>
+       </section>
 {% endblock %}

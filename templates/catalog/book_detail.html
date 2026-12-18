@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ book.title}} - {{ block.super }}{% endblock %}
+
+{% block content %}
+<article class="book-detail">
+    <a href="{% url 'catalog:book_list' %}" class="back-link">&larr; Back to books</a>
+
+    <div class="book-detail-layout">
+        <div class="book-cover-slot">
+            <div class="book-cover-frame">
+                <img src="{% static 'images/cover.png' %}" alt="{{ book.title }}" class="book-cover-img">
+                <div class="book-cover-overlay">
+                    <span class="book-cover-title">{{ book.title }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="book-detail-info">    
+            <h1>{{ book.title }}</h1>
+            <p><strong>Category:</strong> {{ book.category.name }}</p>
+            <p>
+                <strong>Authors:</strong>
+                {% for author in book.authors.all %}
+                    <a href="{% url 'catalog:book_list' %}?author={{ author.id }}">{{ author }}</a>{% if not forloop.last %}, {% endif %}
+                {% empty %}
+                    No authors listed
+                {% endfor %}
+            </p>
+            <p><strong>Publisher:</strong> {{ book.publisher.name }}</p>
+            <p>
+                <strong>Year:</strong>{{ book.publication_year }} |
+                <strong>Pages:</strong> {{book.pages }} |
+                <strong>ISBN:</strong> {{ book.isbn }}
+            </p>
+        </div>
+    </div>
+
+    {% if book.copies.all %}
+        <h2>Copies</h2>
+        <ul>
+            {% for copy in book.copies.all %}
+                <li>
+                    <strong>{{ copy.inventory_code }}</strong>
+                    - <strong>Availability:</strong> {{ copy.get_status_display }}
+                    | <strong>Condition:</strong> {{ copy.get_condition_display }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>No copies registered for this book.</p>
+    {% endif %}
+</article>
+{% endblock %}
