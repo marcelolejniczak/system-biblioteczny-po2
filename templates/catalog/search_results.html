@@ -3,10 +3,7 @@
 {% block title %}Books - {{ block.super }}{% endblock %}
 
 {% block navbar_extra %}
-  <form action="{% url 'catalog:book_list' %}" method="GET" class="search-form">
-        <input type="text" name="q" placeholder="Search..." value="{{ query }}">
-        <button type="submit">Search</button>
-    </form>
+  {% include "catalog/includes/navbar_search.html" %}
 {% endblock %}
 
 {% block content %}

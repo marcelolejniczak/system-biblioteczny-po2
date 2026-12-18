@@ -50,20 +50,86 @@
     <div class="page-layout">
         <aside class="sidebar">
             <nav class="sub-navbar">
-                <div class="nav-block">
-                    <div class="dropdown">
-                        <button type="button" class="dropdown-btn">Categories</button>
-                        <div class="dropdown-content">
-                            {% for category in categories %}
-                                <a href="{% url 'catalog:book_list' %}?category={{ category.id }}">{{ category.name }}</a>
+                <form method="get" action="{% url 'catalog:book_list' %}" class="side-filter-form">
+                    {% if query %}
+                        <input type="hidden" name="q" value="{{ query}}">
+                    {% endif %}
+                    {% if selected_category_id %}
+                        <input type="hidden" name="category" value="{{ selected_category_id }}">
+                    {% endif %}
+
+                    <div class="nav-block">
+                        <details
+                            class="author-dropdown publisher-dropdown"
+                            {% if selected_publisher_ids or selected_category_id or query or available_only %}open{% endif %}  
+                        >
+                            <summary class="author-dropdown-toggle">
+                                Publishers{% if selected_publisher_ids %} ({{ selected_publisher_ids|length }}){% endif %}
+                            </summary>
+                            
+                            <div class="author-dropdown-menu">
+                                {% for publisher in publishers %}
+                                    {% with publisher_id_str=publisher.id|stringformat:"s" %}
+                                        <label class="author-checkbox-item">
+                                            <input 
+                                            type="checkbox"
+                                            name="publisher"
+                                            value="{{ publisher.id }}"
+                                            {% if publisher_id_str in selected_publisher_ids %}checked{% endif %}
+                                            >
+                                            <span>{{ publisher.name }}</span>
+                                        </label>
+                                    {% endwith %}
                                 {% empty %}
-                                 <a href="{% url 'catalog:book_list' %}">All Books</a>
+                                        <p class="empty-msg">No publishers in database</p>
                                 {% endfor %}
-                        </div>
+                            </div>
+                        </details>
                     </div>
-                </div>
-                <div class="nav-block">Filtrowanie po autorze</div>
-                <div class="nav-block">Filtrowanie po nie wiem</div>
+
+                    <div class="nav-block">
+                        <details class="author-dropdown" {% if selected_author_ids %}open{% endif %}>
+                            <summary class="author-dropdown-toggle">
+                                Authors{% if selected_author_ids %} ({{ selected_author_ids|length }}){% endif %}
+                            </summary>
+
+                            <div class="author-dropdown-menu">
+                                {% for author in authors %}
+                                    {% with author_id_str=author.id|stringformat:"s" %}
+                                        <label class="author-checkbox-item">
+                                            <input
+                                                type="checkbox"
+                                                name="author"
+                                                value="{{ author.id }}"
+                                                {% if author_id_str in selected_author_ids %}checked{% endif %}
+                                            >
+                                            <span>{{ author }}</span>
+                                        </label>
+                                    {% endwith %}
+                                {% empty %}
+                                    <p class="empty-msg">No authors in database.</p>
+                                {% endfor %}
+                            </div>
+                        </details>
+                    </div>
+
+                    <div class="nav-block">
+                        <label class="filter-checkbox">
+                            <input
+                            type="checkbox"
+                            name="available"
+                            value="1"
+                            {% if available_only %}checked{% endif %}
+                            >
+                            Available only
+                        </label>
+                    </div>
+
+                    <div class="nav-block siderbar-actions">
+                        <button type="submit" class="apply-filters-btn">Apply Filters</button>
+                        <a href="{% url 'catalog:book_list' %}" class="reset-filters-link">Reset</a>
+                    </div>
+                </form>
             </nav>
         </aside>
     

@@ -1,0 +1,16 @@
+<form action="{% url 'catalog:book_list' %}"  method="GET" class="search-form">
+    {% if selected_category_id %}
+        <input type="hidden" name="category" value="{{ selected_category_id }}">
+    {% endif %}
+    {% for author_id in selected_author_ids %}
+        <input type="hidden" name="author" value="{{ author_id }}">
+    {% endfor %}
+    {% for publisher_id in selected_publisher_ids %}
+        <input type="hidden" name="publisher" value="{{ publishesr_id }}">
+    {% endfor %}
+    {% if available_only %}
+        <input type="hidden" name="available" value="1">
+    {% endif %}
+    <input type="text" name="q" placeholder="Search..." value="{{ query|default:'' }}">
+    <button type="submit">Search</button>
+</form>
