@@ -18,7 +18,7 @@ class CustomUserAdmin(UserAdmin):
     readonly_fields = ("library_card_number",)
 
     fieldsets = UserAdmin.fieldsets + (
-        ("Library Info", {"fields": ("library_card_number",)}),
+        ("Library info", {"fields": ("library_card_number",)}),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
         ("Personal info", {"fields": ("email",)}),

@@ -30,11 +30,13 @@ class User(AbstractUser):
                 library_card_number=self.library_card_number
             ).exists()
         ):
-            while True:
+            for _ in range(10):
                 number = generate_library_card_number()
                 if not User.objects.filter(library_card_number=number).exists():
                     self.library_card_number = number
                     break
+            else:
+                raise RuntimeError("Could not generate a library card number.")
         super().save(*args, **kwargs)
 
     class Meta:
