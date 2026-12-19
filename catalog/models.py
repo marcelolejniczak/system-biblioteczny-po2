@@ -1,5 +1,11 @@
+import secrets
+
 from django.db import models
 from django.db.models.functions import Lower, Trim
+
+
+def generate_inventory_code() -> str:
+    return f"INV-{secrets.randbelow(100_000_000):08d}"
 
 
 class BookCopyCondition(models.TextChoices):
@@ -11,8 +17,7 @@ class BookCopyCondition(models.TextChoices):
 
 class BookCopyStatus(models.TextChoices):
     AVAILABLE = "available", "Available"
-    RESERVED = "reserved", "Reserved"
-    LOANED = "loaned", "Loaned"
+    WITHDRAWN = "withdrawn", "Withdrawn"
     LOST = "lost", "Lost"
 
 
@@ -34,7 +39,7 @@ class Category(models.Model):
             ),
             models.CheckConstraint(
                 condition=models.Q(name__regex=r"\S"),
-                name="catalog_category_name_not_blank",
+                name="catalog_category_name_not_empty",
             ),
         )
 
@@ -59,7 +64,7 @@ class Publisher(models.Model):
             ),
             models.CheckConstraint(
                 condition=models.Q(name__regex=r"\S"),
-                name="catalog_publisher_name_not_blank",
+                name="catalog_publisher_name_not_empty",
             ),
         )
 
@@ -87,7 +92,7 @@ class Author(models.Model):
             models.CheckConstraint(
                 condition=models.Q(first_name__regex=r"\S")
                 & models.Q(last_name__regex=r"\S"),
-                name="catalog_author_names_not_blank",
+                name="catalog_author_names_not_empty",
             ),
         )
 
@@ -130,7 +135,7 @@ class Book(models.Model):
             ),
             models.CheckConstraint(
                 condition=models.Q(title__regex=r"\S"),
-                name="catalog_book_title_not_blank",
+                name="catalog_book_title_not_empty",
             ),
         )
 
@@ -143,7 +148,13 @@ class BookCopy(models.Model):
     Status = BookCopyStatus
 
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="copies")
-    inventory_code = models.CharField(max_length=50, unique=True)
+    inventory_code = models.CharField(
+        max_length=12,
+        unique=True,
+        blank=True,
+        editable=False,
+        default=generate_inventory_code,
+    )
     condition = models.CharField(
         max_length=20,
         choices=BookCopyCondition.choices,
@@ -158,6 +169,17 @@ class BookCopy(models.Model):
     def save(self, *args, **kwargs):
         if self.inventory_code:
             self.inventory_code = self.inventory_code.strip()
+        if not self.inventory_code or (
+            self._state.adding
+            and BookCopy.objects.filter(inventory_code=self.inventory_code).exists()
+        ):
+            for _ in range(10):
+                code = generate_inventory_code()
+                if not BookCopy.objects.filter(inventory_code=code).exists():
+                    self.inventory_code = code
+                    break
+            else:
+                raise RuntimeError("Could not generate an inventory code.")
         super().save(*args, **kwargs)
 
     class Meta:
@@ -174,8 +196,8 @@ class BookCopy(models.Model):
                 name="catalog_bookcopy_valid_condition",
             ),
             models.CheckConstraint(
-                condition=models.Q(inventory_code__regex=r"\S"),
-                name="catalog_bookcopy_inv_code_not_blank",
+                condition=models.Q(inventory_code__regex=r"^INV-[0-9]{8}$"),
+                name="catalog_bookcopy_inv_code_format",
             ),
         )
 

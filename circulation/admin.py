@@ -7,14 +7,14 @@ from .models import Fine, Loan
 class LoanAdmin(admin.ModelAdmin):
     list_display = (
         "id",
+        "issued_by",
         "user",
         "copy",
-        "status",
         "borrowed_at",
         "due_date",
         "returned_at",
     )
-    list_filter = ("status", "due_date")
+    list_filter = (("returned_at", admin.EmptyFieldListFilter), "due_date")
     search_fields = (
         "user__username",
         "user__library_card_number",
@@ -26,8 +26,8 @@ class LoanAdmin(admin.ModelAdmin):
 
 @admin.register(Fine)
 class FineAdmin(admin.ModelAdmin):
-    list_display = ("id", "loan", "amount", "status", "issued_at", "paid_at")
-    list_filter = ("status",)
+    list_display = ("id", "loan", "amount", "issued_at", "paid_at")
+    list_filter = (("paid_at", admin.EmptyFieldListFilter),)
     search_fields = (
         "loan__user__username",
         "loan__user__library_card_number",

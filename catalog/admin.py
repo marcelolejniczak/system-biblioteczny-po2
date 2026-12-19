@@ -33,4 +33,5 @@ class BookCopyAdmin(admin.ModelAdmin):
     list_display = ("inventory_code", "book", "status", "condition")
     list_filter = ("status", "condition")
     search_fields = ("inventory_code", "book__title", "book__isbn")
+    readonly_fields = ("inventory_code",)
     list_select_related = ("book",)
