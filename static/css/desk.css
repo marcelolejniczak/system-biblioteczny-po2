@@ -1,0 +1,128 @@
+.main-content {
+    color: white;
+}
+
+.desk-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+.desk-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.desk-message {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    background-color: #0f172a;
+}
+
+.desk-message--success {
+    border-color: #16a34a;
+    background-color: rgba(22, 163, 74, 0.14);
+}
+
+.desk-message--error {
+    border-color: #dc2626;
+    background-color: rgba(220, 38, 38, 0.14);
+}
+
+.desk-panel {
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 1.25rem;
+}
+
+.desk-panel h2 {
+    margin: 0 0 1rem;
+    font-size: 1.15rem;
+}
+
+.loan-assign-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: 0.9rem;
+    align-items: end;
+}
+
+.form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.form-row label {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.form-row input,
+.form-row select {
+    width: 100%;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    background-color: #1e293b;
+    color: inherit;
+    box-sizing: border-box;
+}
+
+.form-errors {
+    grid-column: 1 / -1;
+    color: #fca5a5;
+    font-size: 0.875rem;
+}
+
+.desk-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+
+.desk-table th,
+.desk-table td {
+    padding: 0.65rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid #1e293b;
+}
+
+.desk-table th {
+    color: #94a3b8;
+    font-weight: 600;
+    border-bottom-color: #334155;
+}
+
+.desk-table tbody tr:hover {
+    background-color: rgba(148, 163, 184, 0.06);
+}
+
+@media (max-width: 900px) {
+    .loan-assign-form {
+        grid-template-columns: 1fr;
+    }
+
+    .desk-panel {
+        overflow-x: auto;
+    }
+}
+
+.desk-user-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.desk-muted {
+    margin: 0.25rem 0 0;
+    color: #94a3b8;
+    font-size: 0.9rem;
+}

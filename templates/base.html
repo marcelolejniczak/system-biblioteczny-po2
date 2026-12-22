@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}System Biblioteczny{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
 </head>
 <body>
     <header>
@@ -29,18 +30,26 @@
             </div>
 
             {% block navbar_extra %}
-                <span class="nav-tagline">Zakute Łby</span>
+                <span class="nav-tagline"><strong>Zakute Łby</strong></span>
             {% endblock %}
 
             <div class="nav-auth">
                 {% if user.is_authenticated %}
                     <span>Hello, {{ user.username }} :3</span>
-                    <form method="post" action="{% url 'logout' %}">
-                        {% csrf_token %}
-                        <button type="submit">Log Out</button>
-                    </form>
+                        <div class="dropdown">
+                            <button type=" class="dropdown-btn">Account</button>
+                            <div class="dropdown-content">
+                                <form method="post" action="{% url 'logout' %}">
+                                    {% csrf_token %}
+                                    <div class="dropdown">
+                                        <button type="submit">Log Out</button>
+                                        <!--tu dodać przenośniki do panelów, dziękuję-->
+                                    </div>                           
+                                </form>
+                            </div>
+                        </div>
                 {% else %}
-                    <a href="{% url 'login' %}" class="login-btn">Log In</a>
+                    <a href="{% url 'login' %}" class="login-btn">Login</a>
                     <a href="{% url 'register' %}" class="register-btn">Register</a>
                 {% endif %}
             </div>
@@ -48,6 +57,7 @@
     </header>
 
     <div class="page-layout">
+        {% block sidebar %}
         <aside class="sidebar">
             <nav class="sub-navbar">
                 <form method="get" action="{% url 'catalog:book_list' %}" class="side-filter-form">
@@ -132,6 +142,7 @@
                 </form>
             </nav>
         </aside>
+        {% endblock %}
     
 
     <main class="main-content">

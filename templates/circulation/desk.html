@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Circulation Desk - {{ block.super }}{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/desk.css' %}">
+{% endblock %}
+
+{% block sidebar %}{% endblock %}
+{% block layout_class %}page-layout--no-sidebar{% endblock %}
+
+{% block content %}
+<div class="desk-page">
+    {% if messages %}
+        <div class="desk-messages">
+            {% for message in messages %}
+                <p class="desk-message desk-message--{{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if not selected_user %}
+        <section class="desk-panel">
+            <h2>Select a User</h2>
+            <table class="desk-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Library Card</th>
+                        <th>Email</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for member in users %}
+                        <tr>
+                            <td>{{ member.username }}</td>
+                            <td>{{ member.library_card_number }}</td>
+                            <td>{{ member.email }}</td>
+                            <td>
+                                <a href="{% url 'circulation:desk' %}?user={{ member.pk }}" class="apply-filters-btn">
+                                    Open
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4">No users found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% else %}
+        <section class="desk-panel desk-user-header">
+            <div>
+                <h2>{{ selected_user }}</h2>
+                <p class="desk-muted">{{ selected_user.email }}</p>
+            </div>
+            <a href="{% url 'circulation:desk' %}" class="reset-filters-link">&larr; All Users</a>
+        </section>
+
+        <section class="desk-panel">
+            <h2>Assign Loan</h2>
+            <form method="post" action="{% url 'circulation:desk' %}?user={{ selected_user.pk }}" class="loan-assign-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="assign_loan">
+                <input type="hidden" name="user" value="{{ selected_user.pk }}">
+
+                {% if form.non_field_errors %}
+                    <div class="form-errors">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="form-row">
+                    <label for="{{ form.copy.id_for_label }}">Available Copy</label>
+                    {{ form.copy }}
+                    {{ form.copy.errors }}
+                </div>
+
+                <div class="form-row">
+                    <label for="{{ form.loan_period_days.id_for_label }}">{{ form.loan_period_days.label }}</label>
+                    {{ form.loan_period_days }}
+                    {{ form.loan_period_days.errors }}
+                </div>
+
+                <button type="submit" class="apply-filters-btn">Assign Loan</button>
+            </form>
+        </section>
+
+        <section class="desk-panel">
+            <h2>Loans</h2>
+            <table class="desk-table">
+                <thead>
+                    <tr>
+                        <th>Book / Inventory</th>
+                        <th>Issued By</th>
+                        <th>Borrowed</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Fine</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for loan in loans %}
+                        <tr>
+                            <td>{{ loan.copy.book.title }} ({{ loan.copy.inventory_code }})</td>
+                            <td>{{ loan.issued_by|default:"—" }}</td>
+                            <td>{{ loan.borrowed_at|date:"Y-m-d" }}</td>
+                            <td>{{ loan.due_date|date:"Y-m-d" }}</td>
+                            <td>
+                                {% if loan.returned_at %}
+                                    Returned ({{ loan.returned_at|date:"Y-m-d" }})
+                                {% elif loan.due_date < today_utc %}
+                                    Overdue
+                                {% else %}
+                                    Active
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if loan.fine %}
+                                    {{ loan.fine.amount }} {% if loan.fine.paid_at %}(Paid){% else %}(Unpaid){% endif %}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6">No loans for this user.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="desk-panel">
+            <h2>Fines</h2>
+            <table class="desk-table">
+                <thead>
+                    <tr>
+                        <th>Book / Inventory</th>
+                        <th>Amount</th>
+                        <th>Issued</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fine in fines %}
+                        <tr>
+                            <td>{{ fine.loan.copy.book.title }} ({{ fine.loan.copy.inventory_code }})</td>
+                            <td>{{ fine.amount }}</td>
+                            <td>{{ fine.issued_at|date:"Y-m-d" }}</td>
+                            <td>
+                                {% if fine.paid_at %}
+                                    Paid ({{ fine.paid_at|date:"Y-m-d" }})
+                                {% else %}
+                                    Unpaid
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4">No fines for this user.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}
