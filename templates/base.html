@@ -33,26 +33,29 @@
                 <span class="nav-tagline"><strong>Zakute Łby</strong></span>
             {% endblock %}
 
-            <div class="nav-auth">
-                {% if user.is_authenticated %}
-                    <span>Hello, {{ user.username }} :3</span>
+                <div class="nav-auth">
+                    {% if user.is_authenticated %}
+                        <span>Hello, {{ user.username }} :3</span>
                         <div class="dropdown">
-                            <button type=" class="dropdown-btn">Account</button>
+                            <button type="button" class="dropdown-btn">Account</button>
                             <div class="dropdown-content">
+                                {% if perms.circulation.view_loan and perms.circulation.add_loan %}
+                                    <a href="{% url 'circulation:desk' %}">Circulation Desk</a>
+                                {% endif %}
+                                {% if user.is_staff %}
+                                    <a href="{% url 'admin:index' %}">Admin Panel</a>
+                                {% endif %}
                                 <form method="post" action="{% url 'logout' %}">
                                     {% csrf_token %}
-                                    <div class="dropdown">
-                                        <button type="submit">Log Out</button>
-                                        <!--tu dodać przenośniki do panelów, dziękuję-->
-                                    </div>                           
+                                    <button type="submit">Log Out</button>
                                 </form>
                             </div>
                         </div>
-                {% else %}
-                    <a href="{% url 'login' %}" class="login-btn">Login</a>
-                    <a href="{% url 'register' %}" class="register-btn">Register</a>
-                {% endif %}
-            </div>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="login-btn">Login</a>
+                        <a href="{% url 'register' %}" class="register-btn">Register</a>
+                    {% endif %}
+                </div>
         </nav>
     </header>
 

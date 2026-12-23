@@ -1,5 +1,8 @@
 .main-content {
+    flex: 1 1 100%;
+    width: 100%;
     color: white;
+    text-align: left;
 }
 
 .desk-page {
@@ -22,16 +25,17 @@
     border-radius: 6px;
     border: 1px solid #334155;
     background-color: #0f172a;
+    color: #f8fafc;
 }
 
 .desk-message--success {
     border-color: #16a34a;
-    background-color: rgba(22, 163, 74, 0.14);
+    background-color: #052e16;
 }
 
 .desk-message--error {
     border-color: #dc2626;
-    background-color: rgba(220, 38, 38, 0.14);
+    background-color: #450a0a;
 }
 
 .desk-panel {
@@ -46,9 +50,48 @@
     font-size: 1.15rem;
 }
 
+.desk-user-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.desk-muted {
+    margin: 0.25rem 0 0;
+    color: #94a3b8;
+    font-size: 0.9rem;
+}
+
+.desk-btn {
+    display: inline-block;
+    padding: 0.55rem 1rem;
+    border: 0;
+    border-radius: 6px;
+    background-color: #2563eb;
+    color: #f8fafc;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.desk-btn:hover {
+    background-color: #1d4ed8;
+}
+
+.desk-link {
+    color: #93c5fd;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.desk-link:hover {
+    text-decoration: underline;
+}
+
 .loan-assign-form {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    grid-template-columns: 2fr 1fr auto;
     gap: 0.9rem;
     align-items: end;
 }
@@ -75,10 +118,17 @@
     box-sizing: border-box;
 }
 
-.form-errors {
-    grid-column: 1 / -1;
+.form-errors,
+.errorlist {
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
     color: #fca5a5;
     font-size: 0.875rem;
+}
+
+.form-errors {
+    grid-column: 1 / -1;
 }
 
 .desk-table {
@@ -104,6 +154,28 @@
     background-color: rgba(148, 163, 184, 0.06);
 }
 
+.desk-inline-form {
+    margin: 0;
+}
+
+.desk-btn--small {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.85rem;
+}
+
+.desk-btn--success {
+    background-color: #16a34a;
+}
+
+.desk-btn--success:hover {
+    background-color: #15803d;
+}
+
+.desk-accruing {
+    color: #fbbf24;
+    font-weight: 600;
+}
+
 @media (max-width: 900px) {
     .loan-assign-form {
         grid-template-columns: 1fr;
@@ -112,17 +184,4 @@
     .desk-panel {
         overflow-x: auto;
     }
-}
-
-.desk-user-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-}
-
-.desk-muted {
-    margin: 0.25rem 0 0;
-    color: #94a3b8;
-    font-size: 0.9rem;
 }

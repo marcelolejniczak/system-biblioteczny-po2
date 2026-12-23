@@ -8,7 +8,6 @@
 {% endblock %}
 
 {% block sidebar %}{% endblock %}
-{% block layout_class %}page-layout--no-sidebar{% endblock %}
 
 {% block content %}
 <div class="desk-page">
@@ -39,7 +38,7 @@
                             <td>{{ member.library_card_number }}</td>
                             <td>{{ member.email }}</td>
                             <td>
-                                <a href="{% url 'circulation:desk' %}?user={{ member.pk }}" class="apply-filters-btn">
+                                <a href="{% url 'circulation:desk' %}?user={{ member.pk }}" class="desk-btn">
                                     Open
                                 </a>
                             </td>
@@ -58,34 +57,44 @@
                 <h2>{{ selected_user }}</h2>
                 <p class="desk-muted">{{ selected_user.email }}</p>
             </div>
-            <a href="{% url 'circulation:desk' %}" class="reset-filters-link">&larr; All Users</a>
+            <a href="{% url 'circulation:desk' %}" class="desk-link">&larr; All Users</a>
         </section>
 
         <section class="desk-panel">
             <h2>Assign Loan</h2>
-            <form method="post" action="{% url 'circulation:desk' %}?user={{ selected_user.pk }}" class="loan-assign-form">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="assign_loan">
-                <input type="hidden" name="user" value="{{ selected_user.pk }}">
+            {% if has_unpaid_fines or has_overdue_loans %}
+                <p class="desk-message desk-message--error">
+                    {% if has_unpaid_fines and has_overdue_loans %}
+                        This user has unpaid fines and overdue loans. Overdue books must be returned and all fines paid before assigning a new loan.
+                    {% elif has_unpaid_fines %}
+                        This user has unpaid fines. All fines must be paid before assigning a new loan.
+                    {% else %}
+                        This user has overdue unreturned loans. All overdue books must be returned before assigning a new loan.
+                    {% endif %}
+                </p>
+            {% else %}
+                <form method="post" action="{% url 'circulation:desk' %}?user={{ selected_user.pk }}" class="loan-assign-form">
+                    {% csrf_token %}
 
-                {% if form.non_field_errors %}
-                    <div class="form-errors">{{ form.non_field_errors }}</div>
-                {% endif %}
+                    {% if form.non_field_errors %}
+                        <div class="form-errors">{{ form.non_field_errors }}</div>
+                    {% endif %}
 
-                <div class="form-row">
-                    <label for="{{ form.copy.id_for_label }}">Available Copy</label>
-                    {{ form.copy }}
-                    {{ form.copy.errors }}
-                </div>
+                    <div class="form-row">
+                        <label for="{{ form.copy.id_for_label }}">{{ form.copy.label }}</label>
+                        {{ form.copy }}
+                        {{ form.copy.errors }}
+                    </div>
 
-                <div class="form-row">
-                    <label for="{{ form.loan_period_days.id_for_label }}">{{ form.loan_period_days.label }}</label>
-                    {{ form.loan_period_days }}
-                    {{ form.loan_period_days.errors }}
-                </div>
+                    <div class="form-row">
+                        <label for="{{ form.loan_period_days.id_for_label }}">{{ form.loan_period_days.label }}</label>
+                        {{ form.loan_period_days }}
+                        {{ form.loan_period_days.errors }}
+                    </div>
 
-                <button type="submit" class="apply-filters-btn">Assign Loan</button>
-            </form>
+                    <button type="submit" class="desk-btn">Assign Loan</button>
+                </form>
+            {% endif %}
         </section>
 
         <section class="desk-panel">
@@ -99,6 +108,7 @@
                         <th>Due Date</th>
                         <th>Status</th>
                         <th>Fine</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -111,7 +121,7 @@
                             <td>
                                 {% if loan.returned_at %}
                                     Returned ({{ loan.returned_at|date:"Y-m-d" }})
-                                {% elif loan.due_date < today_utc %}
+                                {% elif loan.due_date < today %}
                                     Overdue
                                 {% else %}
                                     Active
@@ -120,6 +130,19 @@
                             <td>
                                 {% if loan.fine %}
                                     {{ loan.fine.amount }} {% if loan.fine.paid_at %}(Paid){% else %}(Unpaid){% endif %}
+                                {% elif loan.accruing_fine %}
+                                    <span class="desk-accruing">{{ loan.accruing_fine }} (Accruing)</span>
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if not loan.returned_at and perms.circulation.change_loan %}
+                                    <form method="post" action="{% url 'circulation:return_loan' loan.pk %}" class="desk-inline-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="user_id" value="{{ selected_user.pk }}">
+                                        <button type="submit" class="desk-btn desk-btn--small">Return</button>
+                                    </form>
                                 {% else %}
                                     —
                                 {% endif %}
@@ -127,46 +150,60 @@
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="6">No loans for this user.</td>
+                            <td colspan="7">No loans for this user.</td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </section>
 
-        <section class="desk-panel">
-            <h2>Fines</h2>
-            <table class="desk-table">
-                <thead>
-                    <tr>
-                        <th>Book / Inventory</th>
-                        <th>Amount</th>
-                        <th>Issued</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for fine in fines %}
+        {% if perms.circulation.view_fine %}
+            <section class="desk-panel">
+                <h2>Fines</h2>
+                <table class="desk-table">
+                    <thead>
                         <tr>
-                            <td>{{ fine.loan.copy.book.title }} ({{ fine.loan.copy.inventory_code }})</td>
-                            <td>{{ fine.amount }}</td>
-                            <td>{{ fine.issued_at|date:"Y-m-d" }}</td>
-                            <td>
-                                {% if fine.paid_at %}
-                                    Paid ({{ fine.paid_at|date:"Y-m-d" }})
-                                {% else %}
-                                    Unpaid
-                                {% endif %}
-                            </td>
+                            <th>Book / Inventory</th>
+                            <th>Amount</th>
+                            <th>Issued</th>
+                            <th>Status</th>
+                            <th>Action</th>
                         </tr>
-                    {% empty %}
-                        <tr>
-                            <td colspan="4">No fines for this user.</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </section>
+                    </thead>
+                    <tbody>
+                        {% for fine in fines %}
+                            <tr>
+                                <td>{{ fine.loan.copy.book.title }} ({{ fine.loan.copy.inventory_code }})</td>
+                                <td>{{ fine.amount }}</td>
+                                <td>{{ fine.issued_at|date:"Y-m-d" }}</td>
+                                <td>
+                                    {% if fine.paid_at %}
+                                        Paid ({{ fine.paid_at|date:"Y-m-d" }})
+                                    {% else %}
+                                        Unpaid
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if not fine.paid_at and perms.circulation.change_fine %}
+                                        <form method="post" action="{% url 'circulation:pay_fine' fine.pk %}" class="desk-inline-form">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="user_id" value="{{ selected_user.pk }}">
+                                            <button type="submit" class="desk-btn desk-btn--small desk-btn--success">Mark Paid</button>
+                                        </form>
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5">No fines for this user.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </section>
+        {% endif %}
     {% endif %}
 </div>
 {% endblock %}
