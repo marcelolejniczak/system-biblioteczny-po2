@@ -39,6 +39,7 @@
                         <div class="dropdown">
                             <button type="button" class="dropdown-btn">Account</button>
                             <div class="dropdown-content">
+                                <a href="{% url 'circulation:user_panel' %}">User Panel</a>
                                 {% if perms.circulation.view_loan and perms.circulation.add_loan %}
                                     <a href="{% url 'circulation:desk' %}">Circulation Desk</a>
                                 {% endif %}

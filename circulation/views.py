@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from decimal import Decimal
 
 from . import services
 from .exceptions import (
@@ -34,8 +35,10 @@ def _get_selected_user(raw_user_id):
 
 def _desk_url(user_id: int | str | None = None) -> str:
     base_url = reverse("circulation:desk")
-    if user_id and str(user_id).isdigit():
-        return f"{base_url}?user={user_id}"
+    if user_id is not None:
+        raw_id = str(user_id)
+        if raw_id.isascii() and raw_id.isdigit():
+            return f"{base_url}?user={raw_id}"
     return base_url
 
 
@@ -165,3 +168,51 @@ def pay_fine(request, fine_id: int):
         f"Marked fine of {fine.amount} for '{fine.loan.copy.book.title}' as paid.",
     )
     return redirect(_desk_url(fine.loan.user_id))
+
+
+@login_required
+def user_panel(request):
+    today = timezone.localdate()
+    daily_rate = services.get_daily_fine_rate
+
+    loans = list(
+        Loan.objects.filter(user=request.user)
+        .select_related("copy__book", "copy__book__category", "issued_by", "fine")
+        .order_by("-borrowed_at")
+    )
+    for loan in loans:
+        loan.accruing_fine = services.get_accruing_fine(
+            loan,
+            as_of=today,
+            daily_rate=daily_rate,
+        )
+
+    fines = list(
+        Fine.objects.filter(loan__user=request.user)
+        .select_related("loan__copy__book")
+        .order_by("-issued_at")
+    )
+
+    active_loans_count = sum(1 for loan in loans if loan.returned_at is None)
+    overdue_loans_count = sum(
+        1
+        for loan in loans
+        if loan.returned_at is None and loan.due_date < today
+    )
+    unpaid_fines_total = sum(
+        (fine.amount for fine in fines if fine.paid_at is None),
+        start=Decimal("0.00")
+    )
+
+    return render(
+        request,
+        "circulation/user_panel.html",
+        {
+            "loans": loans,
+            "fines": fines,
+            "today": today,
+            "active_loans_count": active_loans_count,
+            "overdue_loans_count": overdue_loans_count,
+            "unpaid_fines_total": unpaid_fines_total,
+        },
+    )
