@@ -185,3 +185,20 @@
         overflow-x: auto;
     }
 }
+
+.desk-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.desk-stats h2 {
+    margin: 0.25rem 0 0;
+    font-size: 1.5rem;
+}
+
+@media (max-width: 900px) {
+    .desk-stats {
+        grid-template-columns: 1fr;
+    }
+}

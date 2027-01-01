@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}User Panel - {{ block.super }}{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/circulation.css' %}">
+{% endblock %}
+
+{% block sidebar %}{% endblock %}
+{% block layout_class %}page-layout--no-sidebar{% endblock %}
+
+{% block content %}
+<div class="desk-page">
+    <section class="desk-panel desk-user-header">
+        <div>
+            <h2>My Account</h2>
+            <p class="desk-muted">
+                {{ user.username }} &middot; {{ user.email }}
+                {% if user.library_card_number %}
+                    &middot; Card: {{ user.library_card_number }}
+                {% endif %}
+            </p>
+        </div>
+        <a href="{% url 'catalog:home' %}" class="reset-filters-link">&larr; Back to Catalog</a>
+    </section>
+
+    <section class="desk-stats">
+        <div class="desk-panel">
+            <p class="desk-muted">Active Loans</p>
+            <h2>{{ active_loans_count }}</h2>
+        </div>
+        <div class="desk-panel">
+            <p class="desk-muted">Overdue</p>
+            <h2>{{ overdue_loans_count }}</h2>
+        </div>
+    </section>
+
+    <section class="desk-panel">
+        <h2>My Loans</h2>
+        <table class="desk-table">
+            <thead>
+                <tr>
+                    <th>Book</th>
+                    <th>Inventory Code</th>
+                    <th>Borrowed</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                    <th>Fine</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for loan in loans %}
+                    <tr>
+                        <td>{{ loan.copy.book.title }}</td>
+                        <td>{{ loan.copy.inventory_code }}</td>
+                        <td>{{ loan.borrowed_at|date:"Y-m-d" }}</td>
+                        <td>{{ loan.due_date|date:"Y-m-d" }}</td>
+                        <td>
+                            {% if loan.returned_at %}
+                                Returned ({{ loan.returned_at|date:"Y-m-d"}})
+                            {% elif loan.due_date < today %}
+                                Overdue
+                            {% else %}
+                                Active
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if loan.fine %}
+                                {{ loan.fine.amount }} {% if loan.fine.paid_at %}(Paid){% else %}(Unpaid){% endif %}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6">You have no loans yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <section class="desk-panel">
+        <h2>My Fines</h2>
+        <table class="desk-table">
+            <thead>
+                <tr>
+                    <th>Book</th>
+                    <th>Amount</th>
+                    <th>Issued</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fine in fines %}
+                    <tr>
+                        <td>{{ fine.loan.copy.book.title }}</td>
+                        <td>{{ fine.amount }}</td>
+                        <td>{{ fine.issued_at|date:"Y-m-d" }}</td>
+                        <td>
+                            {% if fine.paid_at %}
+                                Paid ({{ fine.paid_at|date:"Y-md-d" }})
+                            {% else %}
+                                Unpaid
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4">You have no fines.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}
